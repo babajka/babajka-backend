@@ -22,7 +22,7 @@ src/api/<resource>/   index.js (router) + controller.js + model.js (+ *.tests.js
   storage/            key/value docs: main page, sidebar, "state constructors"
   tag/, topic/        taxonomy (authors, personalities, brands, themes, ...)
   specials/diary/     "diary" special project
-  game/               fortune, tinder mini-games
+  game/               fortune, tinder, xy mini-games (xy content comes from Fibery)
   files/              image proxy to Fibery files + resize via GraphicsMagick, disk cache
   user/, mail/ (Mailchimp), core/ (Cloudinary uploads), metrics/
 src/services/         fibery/ (queries + formatters), rss, mail, cloudinary

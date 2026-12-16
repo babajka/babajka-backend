@@ -7,7 +7,7 @@ Static review, plus a test baseline on the pinned stack (below).
 
 The codebase is small (~7k lines of JS), coherent and well tested in places. The main problem is
 age: the runtime (Node 15) and most dependencies are end-of-life, CI no longer runs on GitHub's
-current runners, and `npm audit` reports **104 vulnerabilities (13 critical, 53 high)** in the
+current runners, and `npm audit` reports **140 vulnerabilities (27 critical, 85 high)** in the
 lockfile.
 
 ## What works today
@@ -23,7 +23,7 @@ lockfile.
 ## Test baseline (2026-12-16)
 
 Run on the pinned stack: Node 15.14.0 / npm 7.7.6, MongoDB 4.2 (Docker), `src/lib` submodule at
-`8c4b929`, `npm ci` clean (103 audit warnings after install). No `FIBERY_TOKEN`, and the
+`8c4b929`, `npm ci` clean (172 audit warnings after install). Re-run after merging `master` at `72a34bb` (X/Y Games, #127): same result. No `FIBERY_TOKEN`, and the
 sandbox couldn't reach `wir.fibery.io`.
 
 Result over 4 runs: **136–145 passing, 5 pending, 2–4 failing.** Total count varies because a
@@ -45,8 +45,8 @@ So a stable baseline is **"all green except the 2 Fibery tests"**, once the two 
 | # | Area | Finding |
 |---|------|---------|
 | 1 | Runtime | Node 15 / npm 7 pinned (`.nvmrc`, `engines`, `Dockerfile FROM node:15`). Node 15 has been EOL since mid-2021. Target: Node 22 LTS (or 24). |
-| 2 | CI | `.github/workflows/test.yaml` uses `ubuntu-20.04` (runner image retired), `actions/checkout@v2`, `setup-node@v1`, deprecated `::set-output`, MongoDB 4.2. Workflow is very likely failing / not starting. |
-| 3 | Deps | 104 known vulnerabilities in `package-lock.json`, incl. `passport <0.6` (session fixation), `express`/`send`/`path-to-regexp`/`qs`, `request`/`tough-cookie`, `xml2js`, `jsonwebtoken@8`. |
+| 2 | CI | `.github/workflows/test.yaml` uses `ubuntu-20.04` (runner image retired), `actions/checkout@v2`, `setup-node@v1`, deprecated `::set-output`, MongoDB 4.2. Confirmed not starting: the runs for `master` (#127) and this PR sit in `queued` with no runner to pick them up. |
+| 3 | Deps | 140 known vulnerabilities in `package-lock.json` (up from 104 before #127 regenerated the lockfile), incl. `passport <0.6` (session fixation), `express`/`send`/`path-to-regexp`/`qs`, `request`/`tough-cookie`, `xml2js`, `jsonwebtoken@8`. |
 | 4 | Loader | `esm` (runtime ES-module loader) is unmaintained since 2019 and breaks on modern Node. Needs replacing (native ESM, or Babel/tsx/SWC build). |
 
 ### 🟠 High
