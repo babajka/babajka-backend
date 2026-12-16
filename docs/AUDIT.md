@@ -10,6 +10,16 @@ age: the runtime (Node 15) and most dependencies are end-of-life, CI no longer r
 current runners, and `npm audit` reports **104 vulnerabilities (13 critical, 53 high)** in the
 lockfile.
 
+## What works today
+
+- `npm ci` installs cleanly on the pinned stack (Node 15 / npm 7), incl. `patch-package` and the `src/lib` submodule.
+- The test suite runs against MongoDB 4.2 and is mostly green (see baseline below): auth, users,
+  articles, collections, tags, topics, storage, diary specials, analytics, Joi extensions and utils.
+- Code structure is clean and consistent (router / controller / model per resource, absolute imports,
+  shared Joi validation), which makes incremental upgrades feasible.
+- Not verified here: running the dev server against real config, anything that needs Fibery,
+  Cloudinary, Mailchimp or Google OAuth credentials, and the deploy path.
+
 ## Test baseline (2026-12-16)
 
 Run on the pinned stack: Node 15.14.0 / npm 7.7.6, MongoDB 4.2 (Docker), `src/lib` submodule at
