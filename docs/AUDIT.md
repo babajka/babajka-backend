@@ -36,7 +36,7 @@ failing `before all` hook skips the rest of that suite.
 | LocalizedArticle: dup slug | ✅ fixed | Was flaky (1/4): model tests called `Model.ensureIndexes()` without `await`, so the unique index wasn't always built yet. Also, the testing-mode DB drop on connect is now awaited instead of running in the background. |
 | 5 pending | — | Already `it.skip`/pending in the code (collection dup slug, video/text image checks, author bio). |
 
-With both fixed, the baseline is stable: **145 passing, 5 pending, 2 failing (Fibery only)** over 8 consecutive local runs.
+With both fixed, the baseline is stable: **145 passing, 5 pending, 2 failing (Fibery only)** over 8 consecutive local runs. In CI, where `FIBERY_TOKEN` is set, the Fibery tests pass too: **147 passing, 5 pending, 0 failing**.
 
 ## Findings
 
@@ -89,7 +89,7 @@ With both fixed, the baseline is stable: **145 passing, 5 pending, 2 failing (Fi
 Each step should leave the test suite green and be deployed to staging before the next one.
 
 1. ~~**Make it run today**~~: done, baseline above; flaky DB races fixed.
-2. ~~**Fix CI**~~: done. Follow-ups: match the MongoDB service version to production once known (step 3); formatting errors fixed and lint added to CI (36 `import/no-cycle` warnings left to untangle); make the Fibery tests pass or move them to a separate integration job.
+2. ~~**Fix CI**~~: done. Follow-ups: match the MongoDB service version to production once known (step 3); formatting errors fixed and lint added to CI (36 `import/no-cycle` warnings left to untangle); consider moving the Fibery tests (they pass in CI with the repo secret) to a separate integration job.
 3. **Check the servers**: Node and MongoDB versions on staging/production, how pm2 is installed, and whether the servers can run Node 22. This decides how far steps 4 and 6 can go without a server change.
 4. **TypeScript + Node 22 LTS**: replace `esm` + `module-alias` + Babel with a TypeScript toolchain (`tsc` build to `dist/`, `tsx` for dev and scripts), using `paths` for the existing absolute imports from `src/`. Convert gradually: enable `allowJs` first, then move files to `.ts` resource by resource, starting with `utils/` and `constants/`. Update the Dockerfile and pm2 config to run the build output.
 5. **Security deps**: express 4.21+ (or 5), passport 0.7, jsonwebtoken 9, drop `request`, update `ejs`, `multer`.
