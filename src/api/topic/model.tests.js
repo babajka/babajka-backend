@@ -10,7 +10,7 @@ describe('Topic model', () => {
     this.timeout(5000);
     await dropData();
 
-    Topic.ensureIndexes();
+    await Topic.ensureIndexes();
 
     await loginTestAdmin();
     metadata = await defaultObjectMetadata();

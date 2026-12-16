@@ -23,7 +23,7 @@ describe('Tag model', () => {
     this.timeout(5000);
     await dropData();
 
-    Tag.ensureIndexes();
+    await Tag.ensureIndexes();
 
     await loginTestAdmin();
     metadata = await defaultObjectMetadata();

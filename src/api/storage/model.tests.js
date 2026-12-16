@@ -11,7 +11,7 @@ describe('StorageEntity model', () => {
     this.timeout(5000);
 
     await dropData();
-    StorageEntity.ensureIndexes();
+    await StorageEntity.ensureIndexes();
 
     await addAdminUser();
     const metadata = await defaultObjectMetadata();

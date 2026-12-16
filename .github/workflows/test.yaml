@@ -1,36 +1,42 @@
 name: test
 
-on: push
+on:
+  push:
+    branches: [master]
+  pull_request:
 
 jobs:
   test:
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-latest
     env:
       FIBERY_TOKEN: ${{ secrets.FIBERY_TOKEN }}
-    steps:
-      - uses: actions/checkout@v2
 
-      - name: read .nvmrc
-        run: echo ::set-output name=NVMRC::$(cat .nvmrc)
-        id: nvm
+    services:
+      mongodb:
+        image: mongo:4.2
+        ports:
+          - 27017:27017
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
 
       - name: use node.js (.nvmrc)
-        uses: actions/setup-node@v1
+        uses: actions/setup-node@v4
         with:
-          node-version: "${{ steps.nvm.outputs.NVMRC }}"
-
-      - name: start mongodb
-        uses: supercharge/mongodb-github-action@1.3.0
-        with:
-          mongodb-version: 4.2
-
-      - name: update submodules
-        run: git submodule update --init
+          node-version-file: .nvmrc
+          cache: npm
 
       - name: install
+        # npm 7.0.x (bundled with Node 15.4) doesn't run `postinstall` on `npm ci`,
+        # so apply patches explicitly (patches/joigoose adds the objectId type).
         run: |
           npm ci
           npm run patch-package
+
+      - name: lint
+        run: npx eslint index.js src/
 
       - name: test
         run: npm test

@@ -58,8 +58,11 @@ npm run lint
 ```
 
 - No local mongo? `docker run -d --name mongo42 -p 27017:27017 mongo:4.2` (version used in CI).
-- Expected today: everything passes except 2 `Fibery State Constructors` tests (need Fibery), plus
-  two known flaky races (Auth API `before all`, LocalizedArticle dup slug). See `docs/AUDIT.md`.
+- Expected today: everything passes except 2 `Fibery State Constructors` tests, which need
+  `FIBERY_TOKEN` and network access to Fibery. With both (as in CI), all 147 tests pass. See `docs/AUDIT.md`.
+- CI needs an explicit `npm run patch-package` after `npm ci`: npm 7.0.x skips `postinstall` there.
+- In model tests, always `await Model.ensureIndexes()` after `dropData()`, or unique-index tests get flaky.
+- CI runs `npx eslint index.js src/` (no `--fix`); keep it at 0 errors. 36 `import/no-cycle` warnings remain.
 - Tests use DB `babajkatest` and **drop it** on connect (`NODE_ENV=testing`). Never point tests at a real DB.
 - Some tests hit live Fibery and need `FIBERY_TOKEN` in env.
 - `/api/files` needs GraphicsMagick (`gm`) installed.
