@@ -39,5 +39,7 @@ export default (silent = false) => {
   return connection;
 };
 
-// Resolves once the connection is open (and, in testing mode, the database is dropped).
+// Test-only helper: used by `dropData()` in `utils/testing` so tests don't touch the DB before
+// the connection is open and the testing-mode drop above has finished. The app itself doesn't
+// need it (mongoose buffers queries until connected). Returns null if `connectDb` wasn't called.
 export const waitForConnection = () => connection;
