@@ -1,0 +1,70 @@
+# Audit — December 2026
+
+High-level health check after ~2 years of no activity (last commit `d38cbbe`, 2024-08-15).
+Static review only: dependencies were not installed and tests were not run.
+
+## Summary
+
+The codebase is small (~7k lines of JS), coherent and well tested in places. The main problem is
+age: the runtime (Node 15) and most dependencies are end-of-life, CI no longer runs on GitHub's
+current runners, and `npm audit` reports **104 vulnerabilities (13 critical, 53 high)** in the
+lockfile.
+
+## Findings
+
+### 🔴 Critical / blocking
+
+| # | Area | Finding |
+|---|------|---------|
+| 1 | Runtime | Node 15 / npm 7 pinned (`.nvmrc`, `engines`, `Dockerfile FROM node:15`). Node 15 has been EOL since mid-2021. Target: Node 22 LTS (or 24). |
+| 2 | CI | `.github/workflows/test.yaml` uses `ubuntu-20.04` (runner image retired), `actions/checkout@v2`, `setup-node@v1`, deprecated `::set-output`, MongoDB 4.2. Workflow is very likely failing / not starting. |
+| 3 | Deps | 104 known vulnerabilities in `package-lock.json`, incl. `passport <0.6` (session fixation), `express`/`send`/`path-to-regexp`/`qs`, `request`/`tough-cookie`, `xml2js`, `jsonwebtoken@8`. |
+| 4 | Loader | `esm` (runtime ES-module loader) is unmaintained since 2019 and breaks on modern Node. Needs replacing (native ESM, or Babel/tsx/SWC build). |
+
+### 🟠 High
+
+| # | Area | Finding |
+|---|------|---------|
+| 5 | Deps | `request` is deprecated (used in `src/api/files`); replace with native `fetch` / `undici` streams. |
+| 6 | Deps | Mongoose 5 → 8 (and MongoDB server 4.2 → 7/8) — breaking changes: callbacks removed from `connect`, `useNewUrlParser`/`useFindAndModify` gone, `connect-mongo@3` API changed (v5 uses `MongoStore.create`). |
+| 7 | Deps | `@hapi/joi@15` → `joi@17`; `joigoose` is patched via `patch-package` and may not support newer Joi — the Joi↔Mongoose bridge needs a decision. |
+| 8 | Security | `src/api/files`: query params `w`, `h`, `f` go unvalidated into a filesystem path and into GraphicsMagick. It's hard to exploit as written (the path segment starts with the `secret` param), but it should be whitelisted (numeric w/h, `f ∈ {png,jpg,jpeg,webp}`). |
+| 9 | Security | Session cookie is `httpOnly: false`, `secure: false`; `cors()` is fully open. Review together with how the frontend authenticates. |
+| 10 | Infra | Deployment is rsync + pm2 to specific hosts (`dev.wir.by`, `wir.by`), with a manual `.bashrc` caveat. Need to confirm whether those servers still exist before touching anything. |
+
+### 🟡 Medium / cleanup
+
+- Tooling is 4–6 majors behind: ESLint 5 (+ `babel-eslint`, now `@babel/eslint-parser`), Prettier 1,
+  Mocha 5, Husky 1, lint-staged 7, nodemon 1, nyc 14; Coveralls badge/script likely dead.
+- Duplicate Babel config (`.babelrc` and `babel.config.js`), targeting Node 10.
+- `google-spreadsheet` dependency appears unused (no imports found).
+- `fibery-unofficial@0.2` — check against Fibery's current API; the code already has workarounds
+  for changed Fibery responses (`src/services/fibery/index.js`).
+- `multer@2.0.0-alpha.6` — pre-release; stable `multer@2` exists now.
+- `ejs@2` (vulnerable versions), `gm` requires a system GraphicsMagick (consider `sharp`).
+- Mailchimp v3 wrapper library is unmaintained; Mailchimp has an official SDK.
+- `src/lib` submodule is pinned at `8c4b929`, upstream HEAD is `ccd439e` — check what changed.
+- Postman collection + README "run in postman" docs are likely stale; consider OpenAPI or drop.
+- Error handling: `uncaughtException` is caught and swallowed (process keeps running in an unknown state).
+- No `.env`-based config for Mongo URL / secrets; everything goes through a secret JSON file.
+  Fine, but env-var overrides would make Docker/hosted deploys simpler.
+
+## Suggested refresh order
+
+Each step should leave the test suite green before the next one.
+
+1. **Make it run today**: get tests running locally (mongo via Docker) on the pinned old Node, so we have a baseline.
+2. **Fix CI**: `ubuntu-latest`, `actions/checkout@v4`, `setup-node@v4` with `node-version-file`, MongoDB service container.
+3. **Node upgrade**: replace `esm` + `module-alias` (decide: native ESM with import maps / `#` subpath imports, or TypeScript later), move to Node 22 LTS.
+4. **Security deps**: express 4.21+ (or 5), passport 0.7, jsonwebtoken 9, drop `request`, update `ejs`, `multer`.
+5. **Data layer**: Mongoose 8 + connect-mongo 5 + MongoDB 7; resolve joi/joigoose.
+6. **Tooling**: ESLint 9 flat config, Prettier 3, Mocha 10/11 (or Vitest), Husky 9, lint-staged 15.
+7. **Hardening**: validate `/api/files` params, cookie flags, CORS allowlist.
+8. **Deploy**: confirm target infra; Dockerfile on current Node base image; decide pm2 vs container.
+
+## Open questions for the owner
+
+- Is wir.by still live, and what does the production infra look like now (servers, Mongo version, Fibery workspace)?
+- Is Fibery still the content source of truth?
+- Appetite for a TypeScript migration as part of the refresh, or keep JS?
+- Which features are still in use (games, diary specials, Mailchimp, Cloudinary uploads)? Dead features can be removed instead of upgraded.
