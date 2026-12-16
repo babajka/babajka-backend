@@ -89,7 +89,7 @@ With both fixed, the baseline is stable: **145 passing, 5 pending, 2 failing (Fi
 Each step should leave the test suite green and be deployed to staging before the next one.
 
 1. ~~**Make it run today**~~: done, baseline above; flaky DB races fixed.
-2. ~~**Fix CI**~~: done. Follow-ups: match the MongoDB service version to production once known (step 3); run `prettier --write` once (27 existing formatting errors) and then add a lint step to CI; make the Fibery tests pass or move them to a separate integration job.
+2. ~~**Fix CI**~~: done. Follow-ups: match the MongoDB service version to production once known (step 3); formatting errors fixed and lint added to CI (36 `import/no-cycle` warnings left to untangle); make the Fibery tests pass or move them to a separate integration job.
 3. **Check the servers**: Node and MongoDB versions on staging/production, how pm2 is installed, and whether the servers can run Node 22. This decides how far steps 4 and 6 can go without a server change.
 4. **TypeScript + Node 22 LTS**: replace `esm` + `module-alias` + Babel with a TypeScript toolchain (`tsc` build to `dist/`, `tsx` for dev and scripts), using `paths` for the existing absolute imports from `src/`. Convert gradually: enable `allowJs` first, then move files to `.ts` resource by resource, starting with `utils/` and `constants/`. Update the Dockerfile and pm2 config to run the build output.
 5. **Security deps**: express 4.21+ (or 5), passport 0.7, jsonwebtoken 9, drop `request`, update `ejs`, `multer`.

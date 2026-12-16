@@ -61,7 +61,7 @@ npm run lint
 - Expected today: everything passes except 2 `Fibery State Constructors` tests, which need
   `FIBERY_TOKEN` and network access to Fibery. See `docs/AUDIT.md`.
 - In model tests, always `await Model.ensureIndexes()` after `dropData()`, or unique-index tests get flaky.
-- Lint (`npx eslint index.js src/`) currently has 27 pre-existing Prettier errors and isn't in CI yet.
+- CI runs `npx eslint index.js src/` (no `--fix`); keep it at 0 errors. 36 `import/no-cycle` warnings remain.
 - Tests use DB `babajkatest` and **drop it** on connect (`NODE_ENV=testing`). Never point tests at a real DB.
 - Some tests hit live Fibery and need `FIBERY_TOKEN` in env.
 - `/api/files` needs GraphicsMagick (`gm`) installed.

@@ -31,5 +31,8 @@ jobs:
       - name: install
         run: npm ci
 
+      - name: lint
+        run: npx eslint index.js src/
+
       - name: test
         run: npm test
