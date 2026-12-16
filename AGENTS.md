@@ -58,8 +58,10 @@ npm run lint
 ```
 
 - No local mongo? `docker run -d --name mongo42 -p 27017:27017 mongo:4.2` (version used in CI).
-- Expected today: everything passes except 2 `Fibery State Constructors` tests (need Fibery), plus
-  two known flaky races (Auth API `before all`, LocalizedArticle dup slug). See `docs/AUDIT.md`.
+- Expected today: everything passes except 2 `Fibery State Constructors` tests, which need
+  `FIBERY_TOKEN` and network access to Fibery. See `docs/AUDIT.md`.
+- In model tests, always `await Model.ensureIndexes()` after `dropData()`, or unique-index tests get flaky.
+- Lint (`npx eslint index.js src/`) currently has 27 pre-existing Prettier errors and isn't in CI yet.
 - Tests use DB `babajkatest` and **drop it** on connect (`NODE_ENV=testing`). Never point tests at a real DB.
 - Some tests hit live Fibery and need `FIBERY_TOKEN` in env.
 - `/api/files` needs GraphicsMagick (`gm`) installed.

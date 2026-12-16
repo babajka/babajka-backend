@@ -32,11 +32,11 @@ failing `before all` hook skips the rest of that suite.
 | Test | Status | Cause |
 |------|--------|-------|
 | Fibery State Constructors: sidebar / main page (2 tests) | ❌ every run | Call live Fibery (`/api/storage/fibery/*`). Need `FIBERY_TOKEN` + network. Expected 404, got 500. Integration tests, not unit tests. |
-| Auth API `before all` (`dropDatabase` of undefined) | ⚠️ flaky (2/4) | Race: `src/auth/tests.js` is the first file and calls `dropData` before the mongoose connection is open. |
-| LocalizedArticle: dup slug | ⚠️ flaky (1/4) | Race: `connectDb` drops the DB asynchronously in its connect callback, which can wipe unique indexes while tests run. |
+| Auth API `before all` (`dropDatabase` of undefined) | ✅ fixed | Was flaky (2/4): `dropData` used the connection before it was open. `dropData` now waits for `waitForConnection()` from `src/db`. |
+| LocalizedArticle: dup slug | ✅ fixed | Was flaky (1/4): model tests called `Model.ensureIndexes()` without `await`, so the unique index wasn't always built yet. Also, the testing-mode DB drop on connect is now awaited instead of running in the background. |
 | 5 pending | — | Already `it.skip`/pending in the code (collection dup slug, video/text image checks, author bio). |
 
-So a stable baseline is **"all green except the 2 Fibery tests"**, once the two connection races are fixed.
+With both fixed, the baseline is stable: **145 passing, 5 pending, 2 failing (Fibery only)** over 8 consecutive local runs.
 
 ## Findings
 
@@ -45,7 +45,7 @@ So a stable baseline is **"all green except the 2 Fibery tests"**, once the two 
 | # | Area | Finding |
 |---|------|---------|
 | 1 | Runtime | Node 15 / npm 7 pinned (`.nvmrc`, `engines`, `Dockerfile FROM node:15`). Node 15 has been EOL since mid-2021. Target: Node 22 LTS (or 24). |
-| 2 | CI | `.github/workflows/test.yaml` uses `ubuntu-20.04` (runner image retired), `actions/checkout@v2`, `setup-node@v1`, deprecated `::set-output`, MongoDB 4.2. Confirmed not starting: the runs for `master` (#127) and this PR sit in `queued` with no runner to pick them up. |
+| 2 | CI | `.github/workflows/test.yaml` uses `ubuntu-20.04` (runner image retired), `actions/checkout@v2`, `setup-node@v1`, deprecated `::set-output`, MongoDB 4.2. Runs sat in `queued` with no runner. **Fixed:** `ubuntu-latest`, `checkout@v4` with submodules, `setup-node@v4` reading `.nvmrc`, MongoDB 4.2 as a service container, runs on pushes to `master` and on PRs. |
 | 3 | Deps | 140 known vulnerabilities in `package-lock.json` (up from 104 before #127 regenerated the lockfile), incl. `passport <0.6` (session fixation), `express`/`send`/`path-to-regexp`/`qs`, `request`/`tough-cookie`, `xml2js`, `jsonwebtoken@8`. |
 | 4 | Loader | `esm` (runtime ES-module loader) is unmaintained since 2019 and breaks on modern Node. Needs replacing (native ESM, or Babel/tsx/SWC build). |
 
@@ -88,8 +88,8 @@ So a stable baseline is **"all green except the 2 Fibery tests"**, once the two 
 
 Each step should leave the test suite green and be deployed to staging before the next one.
 
-1. ~~**Make it run today**~~: done, see the test baseline above. Fix the two flaky DB-connection races so the baseline is stable.
-2. **Fix CI**: `ubuntu-latest`, `actions/checkout@v4`, `setup-node@v4` with `node-version-file`, MongoDB service container matching production's version.
+1. ~~**Make it run today**~~: done, baseline above; flaky DB races fixed.
+2. ~~**Fix CI**~~: done. Follow-ups: match the MongoDB service version to production once known (step 3); run `prettier --write` once (27 existing formatting errors) and then add a lint step to CI; make the Fibery tests pass or move them to a separate integration job.
 3. **Check the servers**: Node and MongoDB versions on staging/production, how pm2 is installed, and whether the servers can run Node 22. This decides how far steps 4 and 6 can go without a server change.
 4. **TypeScript + Node 22 LTS**: replace `esm` + `module-alias` + Babel with a TypeScript toolchain (`tsc` build to `dist/`, `tsx` for dev and scripts), using `paths` for the existing absolute imports from `src/`. Convert gradually: enable `allowJs` first, then move files to `.ts` resource by resource, starting with `utils/` and `constants/`. Update the Dockerfile and pm2 config to run the build output.
 5. **Security deps**: express 4.21+ (or 5), passport 0.7, jsonwebtoken 9, drop `request`, update `ejs`, `multer`.
