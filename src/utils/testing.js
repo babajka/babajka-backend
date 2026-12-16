@@ -11,6 +11,8 @@ import flatten from 'lodash/flatten';
 import HttpStatus from 'http-status-codes';
 
 import app from 'server';
+import 'db/connect';
+import { waitForConnection } from 'db';
 import * as permissions from 'constants/permissions';
 import { TOPIC_SLUGS } from 'constants/topic';
 
@@ -25,7 +27,10 @@ chai.use(dirtyChai);
 chai.use(spies);
 const { expect, spy } = chai;
 
-export const dropData = () => mongoose.connection.db.dropDatabase();
+export const dropData = async () => {
+  await waitForConnection();
+  return mongoose.connection.db.dropDatabase();
+};
 
 const request = supertest.agent(app.listen());
 

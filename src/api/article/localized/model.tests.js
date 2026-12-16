@@ -13,7 +13,7 @@ describe('LocalizedArticle model', () => {
     this.timeout(5000);
     await dropData();
 
-    LocalizedArticle.ensureIndexes();
+    await LocalizedArticle.ensureIndexes();
 
     await addAdminUser();
     const metadata = await defaultObjectMetadata();

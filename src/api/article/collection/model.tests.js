@@ -18,7 +18,7 @@ describe('ArticleCollection model', () => {
   before(async function() {
     this.timeout(5000);
     await dropData();
-    ArticleCollection.ensureIndexes();
+    await ArticleCollection.ensureIndexes();
   });
 
   it('should fail to save collection | no slug', async () => {

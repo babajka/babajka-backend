@@ -4,6 +4,8 @@ import mongoose from 'mongoose';
 
 import config from 'config';
 
+let connection = null;
+
 export default (silent = false) => {
   const {
     mongodb: { url, options },
@@ -16,9 +18,8 @@ export default (silent = false) => {
   mongoose.connection.on('disconnected', () =>
     silent ? null : console.log('Mongoose: disconnected')
   );
-  return mongoose.connect(
-    url,
-    {
+  connection = mongoose
+    .connect(url, {
       ...options,
       // Options below are to suppress deprecation warnings as described in
       // https://mongoosejs.com/docs/deprecations.html
@@ -28,12 +29,15 @@ export default (silent = false) => {
       // https://github.com/Automattic/mongoose/issues/2671
       // useCreateIndex: true, // - breaks `unique: true`
       useUnifiedTopology: true,
-    },
-    () => {
+    })
+    .then(async () => {
       if (process.env.NODE_ENV === 'testing') {
-        mongoose.connection.db.dropDatabase();
+        await mongoose.connection.db.dropDatabase();
         console.log('mongoose: database was dropped (testing mode is set)');
       }
-    }
-  );
+    });
+  return connection;
 };
+
+// Resolves once the connection is open (and, in testing mode, the database is dropped).
+export const waitForConnection = () => connection;
