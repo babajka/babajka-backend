@@ -83,5 +83,6 @@ servers, or run `src/db/scripts/*` against non-local databases unless the user e
 
 - Keep changes small and focused; one concern per commit/PR.
 - Run lint + the relevant test subset before declaring done; say plainly if you couldn't (e.g. no mongo).
+- Production is live: changes must not break the running site and ship to staging (`dev.wir.by`) first.
 - Upgrades: one major dependency (or tightly coupled group) at a time, with tests green in between.
 - Update `CHANGELOG.md` only for user-visible changes; update this file when conventions change.
