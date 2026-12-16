@@ -1,7 +1,7 @@
 # Audit — December 2026
 
 High-level health check after ~2 years of no activity (last commit `d38cbbe`, 2024-08-15).
-Static review only: dependencies were not installed and tests were not run.
+Static review, plus a test baseline on the pinned stack (below).
 
 ## Summary
 
@@ -9,6 +9,24 @@ The codebase is small (~7k lines of JS), coherent and well tested in places. The
 age: the runtime (Node 15) and most dependencies are end-of-life, CI no longer runs on GitHub's
 current runners, and `npm audit` reports **104 vulnerabilities (13 critical, 53 high)** in the
 lockfile.
+
+## Test baseline (2026-12-16)
+
+Run on the pinned stack: Node 15.14.0 / npm 7.7.6, MongoDB 4.2 (Docker), `src/lib` submodule at
+`8c4b929`, `npm ci` clean (103 audit warnings after install). No `FIBERY_TOKEN`, and the
+sandbox couldn't reach `wir.fibery.io`.
+
+Result over 4 runs: **136–145 passing, 5 pending, 2–4 failing.** Total count varies because a
+failing `before all` hook skips the rest of that suite.
+
+| Test | Status | Cause |
+|------|--------|-------|
+| Fibery State Constructors: sidebar / main page (2 tests) | ❌ every run | Call live Fibery (`/api/storage/fibery/*`). Need `FIBERY_TOKEN` + network. Expected 404, got 500. Integration tests, not unit tests. |
+| Auth API `before all` (`dropDatabase` of undefined) | ⚠️ flaky (2/4) | Race: `src/auth/tests.js` is the first file and calls `dropData` before the mongoose connection is open. |
+| LocalizedArticle: dup slug | ⚠️ flaky (1/4) | Race: `connectDb` drops the DB asynchronously in its connect callback, which can wipe unique indexes while tests run. |
+| 5 pending | — | Already `it.skip`/pending in the code (collection dup slug, video/text image checks, author bio). |
+
+So a stable baseline is **"all green except the 2 Fibery tests"**, once the two connection races are fixed.
 
 ## Findings
 

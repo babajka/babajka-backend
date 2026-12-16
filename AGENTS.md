@@ -57,6 +57,9 @@ npm run test:subset -- /api/tag
 npm run lint
 ```
 
+- No local mongo? `docker run -d --name mongo42 -p 27017:27017 mongo:4.2` (version used in CI).
+- Expected today: everything passes except 2 `Fibery State Constructors` tests (need Fibery), plus
+  two known flaky races (Auth API `before all`, LocalizedArticle dup slug). See `docs/AUDIT.md`.
 - Tests use DB `babajkatest` and **drop it** on connect (`NODE_ENV=testing`). Never point tests at a real DB.
 - Some tests hit live Fibery and need `FIBERY_TOKEN` in env.
 - `/api/files` needs GraphicsMagick (`gm`) installed.
