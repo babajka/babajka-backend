@@ -29,7 +29,11 @@ jobs:
           cache: npm
 
       - name: install
-        run: npm ci
+        # npm 7.0.x (bundled with Node 15.4) doesn't run `postinstall` on `npm ci`,
+        # so apply patches explicitly (patches/joigoose adds the objectId type).
+        run: |
+          npm ci
+          npm run patch-package
 
       - name: lint
         run: npx eslint index.js src/
