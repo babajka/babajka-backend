@@ -1,0 +1,72 @@
+# Shared by Caddyfile.staging and Caddyfile.production.
+
+(common) {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=15768000; includeSubDomains"
+	request_body {
+		max_size 15MB
+	}
+	log
+}
+
+# The website. Argument: "dev" or "prod" (which robots.txt to serve).
+(website) {
+	import common
+
+	# Images rarely change and are slow to resize, so let browsers keep them (nginx did this too).
+	header {
+		match {
+			status 2xx
+			header Content-Type image/*
+		}
+		Cache-Control "public, max-age=31536000"
+	}
+
+	# Written by the backend.
+	handle /audio/* {
+		root * /srv/static
+		file_server
+	}
+	@articlesRss path /rss /rss/
+	handle @articlesRss {
+		root * /srv/static
+		rewrite * /rss/articles.rss.xml
+		file_server
+	}
+	@podcastsRss path /rss/podcasts /rss/podcasts/
+	handle @podcastsRss {
+		root * /srv/static
+		rewrite * /rss/podcasts.rss.xml
+		file_server
+	}
+	handle /rss/* {
+		root * /srv/static
+		file_server
+	}
+
+	# Loose files copied from the old server: sitemap, Google site verification.
+	@siteFiles path /sitemap.xml /google7196c1d1346286af.html
+	handle @siteFiles {
+		root * /srv/site
+		file_server
+	}
+
+	handle /robots.txt {
+		rewrite * /static/search-engines/{args[0]}/robots.txt
+		reverse_proxy frontend:3000
+	}
+
+	handle {
+		reverse_proxy frontend:3000
+	}
+}
+
+(api) {
+	import common
+	handle /static/* {
+		reverse_proxy frontend:3000
+	}
+	handle {
+		reverse_proxy backend:8080
+	}
+}

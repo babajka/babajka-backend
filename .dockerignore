@@ -5,3 +5,11 @@ postman
 static
 *.log
 pm2-config.json
+
+# never put these in an image
+.git
+.env
+**/*secret*.json
+
+infra
+docs

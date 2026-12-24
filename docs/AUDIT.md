@@ -90,16 +90,16 @@ Each step should leave the test suite green and be deployed to staging before th
 
 1. ~~**Make it run today**~~: done, baseline above; flaky DB races fixed.
 2. ~~**Fix CI**~~: done. Follow-ups: match the MongoDB service version to production once known (step 3); formatting errors fixed and lint added to CI (36 `import/no-cycle` warnings left to untangle); consider moving the Fibery tests (they pass in CI with the repo secret) to a separate integration job.
-3. **Check the servers**: Node and MongoDB versions on staging/production, how pm2 is installed, and whether the servers can run Node 22. This decides how far steps 4 and 6 can go without a server change.
-4. **TypeScript + Node 22 LTS**: replace `esm` + `module-alias` + Babel with a TypeScript toolchain (`tsc` build to `dist/`, `tsx` for dev and scripts), using `paths` for the existing absolute imports from `src/`. Convert gradually: enable `allowJs` first, then move files to `.ts` resource by resource, starting with `utils/` and `constants/`. Update the Dockerfile and pm2 config to run the build output.
+3. **New servers**: checked; both VMs will be replaced rather than upgraded. Two fresh VMs (staging, production) running Docker + Caddy, set up from [`infra/`](../infra/README.md) with the current code first, so only the servers change. MongoDB is on Atlas and stays there. Staging moves first.
+4. **TypeScript + current Node LTS** (24 or 26: Node 22 reaches end of life in April 2027): replace `esm` + `module-alias` + Babel with a TypeScript toolchain (`tsc` build to `dist/`, `tsx` for dev and scripts), using `paths` for the existing absolute imports from `src/`. Convert gradually: enable `allowJs` first, then move files to `.ts` resource by resource, starting with `utils/` and `constants/`. Update the Dockerfile to run the build output.
 5. **Security deps**: express 4.21+ (or 5), passport 0.7, jsonwebtoken 9, drop `request`, update `ejs`, `multer`.
 6. **Data layer**: Mongoose 8 (ships its own types) + connect-mongo 5, and a MongoDB server upgrade on the live servers if needed; resolve joi/joigoose (Joi 17 has types; consider replacing joigoose with typed Mongoose schemas).
 7. **Fibery integration**: check `fibery-unofficial@0.2` against Fibery's current API, consider calling the API directly with typed queries, and remove the old response workarounds if they're no longer needed.
 8. **Tooling**: ESLint 9 flat config with `typescript-eslint`, Prettier 3, Mocha 10/11 or Vitest, Husky 9, lint-staged 15.
 9. **Hardening**: validate `/api/files` params, cookie flags, CORS allowlist (check what the frontend needs first, since prod is live).
-10. **Deploy**: keep rsync + pm2 for now but make it build TypeScript; Dockerfile on a current Node base image; decide later whether to move to containers.
+10. **Deploy**: moved into step 3. Left to do: deploy from GitHub Actions instead of by hand.
 
 ## Still open
 
-- Exact Node, MongoDB and OS versions on the staging and production servers (step 3).
+- MongoDB version and tier on Atlas, and whether staging and production share a cluster (step 6).
 - Whether the frontend relies on the non-`httpOnly` session cookie or open CORS (step 9).

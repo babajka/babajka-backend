@@ -1,0 +1,6 @@
+.git
+.next
+node_modules
+v3
+.env
+data/*.json

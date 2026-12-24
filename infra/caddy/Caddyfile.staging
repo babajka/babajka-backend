@@ -1,0 +1,17 @@
+{
+	{$CADDY_GLOBAL_OPTIONS}
+}
+
+import common.caddy
+
+dev.wir.by {
+	import website dev
+}
+
+api.wir.by {
+	import api
+}
+
+www.dev.wir.by {
+	redir https://dev.wir.by{uri} permanent
+}

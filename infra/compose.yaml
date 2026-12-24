@@ -1,0 +1,61 @@
+# Runs on each VM from /srv/wir. Settings come from /srv/wir/.env (see env.example).
+name: wir
+
+x-app: &app
+  restart: unless-stopped
+  init: true
+  user: '${WIR_UID:?}:${WIR_GID:?}'
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  logging: &logging
+    driver: json-file
+    options: { max-size: 10m, max-file: '5' }
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ['80:80', '443:443', '443:443/udp']
+    environment:
+      CADDY_GLOBAL_OPTIONS: ${CADDY_GLOBAL_OPTIONS:-}
+    volumes:
+      - ./caddy:/etc/caddy:ro
+      - ./data/static:/srv/static:ro
+      - ./data/site:/srv/site:ro
+      - ./data/map:/srv/map:ro
+      - caddy-data:/data # certificates: keep this volume
+      - caddy-config:/config
+    logging: *logging
+
+  backend:
+    <<: *app
+    image: ${BACKEND_IMAGE:?}:${BACKEND_TAG:?}
+    volumes:
+      - ./secrets:/babajka/secrets:ro
+      - ./data/images-cache:/babajka/images-cache
+      - ./data/static:/babajka/static
+    healthcheck: &healthcheck
+      test:
+        - CMD
+        - node
+        - -e
+        - "require('http').get('http://127.0.0.1:'+process.env.PORT,r=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+
+  frontend:
+    <<: *app
+    image: ${FRONTEND_IMAGE:?}:${FRONTEND_TAG:?}
+    read_only: false # Next rewrites its prerendered pages in .next
+    environment:
+      BACKEND_URL: http://backend:8080 # overrides the build-time one for server-side requests
+    healthcheck: *healthcheck
+
+volumes:
+  caddy-data:
+  caddy-config:
