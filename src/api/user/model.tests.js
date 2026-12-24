@@ -12,7 +12,7 @@ describe('User model', () => {
   before(async function() {
     this.timeout(5000);
     await dropData();
-    User.ensureIndexes();
+    await User.ensureIndexes();
   });
 
   it('should save user with password', async () => {
