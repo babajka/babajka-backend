@@ -57,7 +57,7 @@ npm run test:subset -- /api/tag
 npm run lint
 ```
 
-- No local mongo? `docker run -d --name mongo42 -p 27017:27017 mongo:4.2` (version used in CI).
+- No local mongo? `docker run -d --name mongo8 -p 27017:27017 mongo:8.0` (version used in CI, staging and production).
 - Expected today: everything passes except 2 `Fibery State Constructors` tests, which need
   `FIBERY_TOKEN` and network access to Fibery. With both (as in CI), all 147 tests pass. See `docs/AUDIT.md`.
 - CI needs an explicit `npm run patch-package` after `npm ci`: npm 7.0.x skips `postinstall` there.
@@ -79,8 +79,10 @@ npm run lint
 ## Deploy (be careful)
 
 `npm run deploy-{dev,prod}-from-local` rsyncs to `dev.wir.by` / `wir.by` over SSH and restarts
-pm2 (`pm2-config.json`). A `Dockerfile` also exists. **Do not run deploy scripts, touch the
-servers, or run `src/db/scripts/*` against non-local databases unless the user explicitly asks.**
+pm2 (`pm2-config.json`). New Docker-based servers are being prepared in
+[babajka/deploy](https://github.com/babajka/deploy); CI publishes this repo's image for them.
+**Do not run deploy scripts, touch the servers, or run `src/db/scripts/*` against non-local
+databases unless the user explicitly asks.**
 
 ## Working agreements
 

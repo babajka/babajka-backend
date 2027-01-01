@@ -13,7 +13,7 @@ jobs:
 
     services:
       mongodb:
-        image: mongo:4.2
+        image: mongo:8.0 # same major version as staging and production
         ports:
           - 27017:27017
 
