@@ -29,7 +29,6 @@ src/services/         fibery/ (queries + formatters), rss, mail, cloudinary
 src/utils/            joi extensions, validation, api helpers, testing helpers
 src/db/scripts/       one-off CLI scripts (init-db, import, grant-permissions, set-password)
 src/lib/              git submodule -> github.com/babajka/lib (shared utils)
-infra/                draft of the new servers: VM setup, Docker Compose, Caddy (not live yet)
 ```
 
 ## Conventions
@@ -80,8 +79,10 @@ npm run lint
 ## Deploy (be careful)
 
 `npm run deploy-{dev,prod}-from-local` rsyncs to `dev.wir.by` / `wir.by` over SSH and restarts
-pm2 (`pm2-config.json`). A `Dockerfile` also exists. **Do not run deploy scripts, touch the
-servers, or run `src/db/scripts/*` against non-local databases unless the user explicitly asks.**
+pm2 (`pm2-config.json`). New Docker-based servers are being prepared in
+[babajka/deploy](https://github.com/babajka/deploy); CI publishes this repo's image for them.
+**Do not run deploy scripts, touch the servers, or run `src/db/scripts/*` against non-local
+databases unless the user explicitly asks.**
 
 ## Working agreements
 

@@ -11,5 +11,4 @@ pm2-config.json
 .env
 **/*secret*.json
 
-infra
 docs

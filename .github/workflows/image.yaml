@@ -1,7 +1,7 @@
 name: docker image
 
 # Pull requests only build the image. Pushes to master also publish it to ghcr.io, tagged with the
-# commit SHA. Nothing is deployed from here: see infra/README.md.
+# commit SHA. Nothing is deployed from here: see https://github.com/babajka/deploy.
 on:
   push:
     branches: [master]
