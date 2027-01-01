@@ -57,7 +57,8 @@ Do staging completely first and leave it running for a few days. Then repeat for
 - [ ] List cron jobs on the old server: `crontab -l` and `sudo crontab -l`.
 - [ ] List DNS records, including `AAAA` (IPv6) and the `www.`, `api6.` and `dev6.` names.
 - [ ] Lower the DNS TTL to 5 minutes, at least a day ahead.
-- [ ] Atlas: add the new VM's IP to the access list.
+- [ ] Back up the Atlas database with `mongodump` (the free tier has no backups).
+- [ ] Atlas: add the new VM's IP to the access list. Staging and production are separate Atlas projects.
 - [ ] Images for both apps are on ghcr.io, and either public or the VM is logged in to ghcr.io.
 
 ### 2. Prepare the new VM
@@ -111,7 +112,8 @@ location /.well-known/acme-challenge/ {
 
 - [ ] Copy the static directory once more, to catch recent changes.
 - [ ] Point the DNS records (`A` and `AAAA`) at the new VM.
-- [ ] Move cron jobs, so that they run on one server only.
+- [ ] Move any cron jobs you still need, so that they run on one server only. Not the
+      `babajka-analytics` ones: they are being retired (see below).
 - [ ] Watch the logs of both servers. **Rollback:** point DNS back; the old server is unchanged. New
       RSS or audio files would have to be copied back.
 
@@ -128,4 +130,7 @@ location /.well-known/acme-challenge/ {
 - `www.` addresses redirect to the plain domain instead of serving a second copy of the site.
 - `map.wir.by` moves from staging to production, because it's a public site.
 - `diary.wir.by` redirects every path to `wir.by/diary`, not just `/`.
+- The `babajka-analytics` cron jobs are not moved. They copied Yandex page views into MongoDB for
+  admins' article responses, which the current frontend doesn't show. The last numbers stay in the
+  `contentanalytics` collection.
 - `api6.wir.by` and `dev6.wir.by` are dropped: the normal names can work over IPv6 too.
